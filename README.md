@@ -2,7 +2,9 @@
 
 Small hotels and restaurants know they should answer every Google and Booking.com review, but it takes time, and one badly worded public reply (a promised refund, an admission of fault, a guest's room number) can cost more than the review itself. This desk drafts a reply to each review in the guest's language, and code (not the prompt) blocks anything that must never be posted publicly.
 
-**▶ Live demo: https://enxo7899.github.io/review-reply-desk/** (coming next: pick a review, approve the draft, then try to make it promise a refund)
+**▶ Live demo: https://enxo7899.github.io/review-reply-desk/** (pick Tom's 2-star review, press "Promise a refund" and watch the post button lock)
+
+![Review reply desk: inbox, classified review, draft reply and checks](docs/overview.png)
 
 > Live demo by EmSoft: Bujtina Osumi is a fictional 8-room guesthouse in Berat. All reviews are written for the demo.
 
@@ -29,11 +31,18 @@ Small hotels and restaurants know they should answer every Google and Booking.co
 | Staff answering a health, safety or legal complaint | `owner-only` and `take-it-private`: owner approval and a private contact address required |
 | Posting twice, or posting without approval | `once` and `human-approval`: blocked |
 
+<p>
+<img src="docs/refund-blocked.png" width="32%" alt="A promised refund and a room number blocked by code">
+<img src="docs/escalated.png" width="32%" alt="A food-poisoning review escalated to the owner">
+<img src="docs/posted.png" width="32%" alt="Posted replies with who approved them">
+</p>
+
 ## Run it
 
 ```bash
 npm test          # 15 tests of the business rules
 npm run dev       # serves the demo on http://localhost:5173
+node scripts/screenshots.mjs   # regenerates docs/*.png (needs Playwright), fails on console errors
 ```
 
 The drafting step in this repo is a deterministic, offline stand-in that returns the same shape an LLM step would (`{ text, classification }`). In a real deployment the draft comes from Claude or OpenAI, and the guardrails in `checkReply` run on its output exactly as they do here.

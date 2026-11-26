@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review reply desk · Bujtina Osumi (demo by EmSoft)</title>
+<meta name="description" content="AI replies to guest reviews in English, Italian and Albanian, approved by a person, with guardrails enforced in code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f5efe4; --paper-2: #ede5d6; --ink: #1f1b16; --muted: #6b6257; --line: #d8cdbb;
+    --accent: #a8461f; --accent-soft: #f1dccf; --ok: #2f6b3d; --ok-soft: #dcebdc; --bad: #a12a1e; --bad-soft: #f5d9d4;
+    --serif: 'Young Serif', Georgia, serif; --sans: 'Figtree', system-ui, sans-serif; --mono: 'Spline Sans Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); }
+  a { color: var(--accent); }
+  .banner { background: var(--ink); color: var(--paper); font-size: 13px; padding: 8px 20px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+  .banner a { color: #f0b89c; }
+  header.hero { max-width: 1320px; margin: 0 auto; padding: 36px 20px 18px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: end; border-bottom: 1px solid var(--line); }
+  .hero h1 { font: 400 clamp(28px, 3.6vw, 42px)/1.08 var(--serif); margin: 0 0 12px; letter-spacing: -0.01em; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { margin: 0; color: var(--muted); max-width: 60ch; }
+  .pipeline { display: flex; flex-wrap: wrap; gap: 0; font-size: 13px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .pipeline span { padding: 8px 12px; border-right: 1px solid var(--line); flex: 1 1 auto; text-align: center; }
+  .pipeline span:last-child { border-right: 0; }
+  .pipeline b { display: block; font: 500 12px var(--mono); color: var(--accent); }
+  main { max-width: 1320px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: minmax(260px, 340px) 1fr minmax(240px, 300px); gap: 28px; }
+  h2 { font: 400 20px/1.2 var(--serif); margin: 0 0 10px; }
+  .label { font: 600 11px/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  /* inbox */
+  .inbox ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .inbox li button { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; padding: 12px 10px; border-bottom: 1px solid var(--line); }
+  .inbox li button:hover { background: var(--paper-2); }
+  .inbox li button[aria-current="true"] { background: #fff9ef; box-shadow: inset 3px 0 0 var(--accent); }
+  .rv-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .rv-top strong { font-weight: 600; }
+  .stars { color: var(--accent); letter-spacing: 1px; font-size: 13px; white-space: nowrap; }
+  .rv-text { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 2px 0 6px; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font: 500 11px/1 var(--mono); padding: 4px 6px; border-radius: 3px; background: var(--paper-2); color: var(--muted); }
+  .tag.escalate { background: var(--bad-soft); color: var(--bad); }
+  .tag.owner-review { background: var(--accent-soft); color: var(--accent); }
+  .tag.posted { background: var(--ok-soft); color: var(--ok); }
+  details.own { margin-top: 14px; font-size: 14px; }
+  details.own summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  details.own form { display: grid; gap: 8px; margin-top: 8px; }
+  input, select, textarea { font: inherit; color: inherit; background: #fffaf2; border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; width: 100%; }
+  textarea { resize: vertical; }
+  /* desk */
+  .desk { min-width: 0; }
+  .review-card { border-left: 3px solid var(--line); padding: 2px 0 2px 14px; margin-bottom: 16px; }
+  .review-card blockquote { margin: 6px 0 0; font: 400 18px/1.45 var(--serif); }
+  .meta { font-size: 13px; color: var(--muted); }
+  .classify { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 4px 20px; font-size: 13px; margin: 0 0 16px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .classify dt { color: var(--muted); }
+  .classify dd { margin: 0; font-family: var(--mono); font-size: 12.5px; }
+  .route-note { font-size: 14px; padding: 10px 12px; border-radius: 4px; margin-bottom: 12px; }
+  .route-note.escalate { background: var(--bad-soft); color: var(--bad); }
+  .route-note.owner-review { background: var(--accent-soft); color: #7b3214; }
+  .route-note.draft { background: var(--ok-soft); color: var(--ok); }
+  #reply { min-height: 220px; font-size: 15px; line-height: 1.55; }
+  .count { font: 12px var(--mono); color: var(--muted); text-align: right; }
+  .break { margin: 10px 0 14px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+  .break button, .btn { font: 500 13px var(--sans); border: 1px solid var(--ink); background: transparent; color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .break button:hover { background: var(--ink); color: var(--paper); }
+  .checks { list-style: none; margin: 0 0 14px; padding: 0; font-size: 14px; border-top: 1px solid var(--line); }
+  .checks li { padding: 7px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 22px 150px 1fr; gap: 8px; }
+  .checks li code { font: 12px var(--mono); color: var(--muted); }
+  .checks li.fail { color: var(--bad); }
+  .checks li.fail code { color: var(--bad); }
+  .mark { font-weight: 700; }
+  .approve { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .approve select { width: auto; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: 9px 18px; font-size: 14px; }
+  .btn.primary:disabled { background: var(--line); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+  .btn.ghost { border-color: var(--line); }
+  #post-result { font-size: 14px; margin-top: 10px; min-height: 1.5em; }
+  #post-result.bad { color: var(--bad); } #post-result.good { color: var(--ok); }
+  /* log */
+  .log ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  .log li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .log li .who { font: 12px var(--mono); color: var(--muted); }
+  .log li p { margin: 4px 0 0; white-space: pre-line; max-height: 5.4em; overflow: hidden; }
+  .empty { font-size: 14px; color: var(--muted); padding: 12px 0; border-top: 1px solid var(--line); }
+  .blocked { margin-top: 18px; }
+  .blocked .n { font: 500 13px var(--mono); }
+  footer { max-width: 1320px; margin: 10px auto 0; padding: 18px 20px 40px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  @media (max-width: 1080px) { main { grid-template-columns: minmax(240px, 300px) 1fr; } .log { grid-column: 1 / -1; } }
+  @media (max-width: 760px) {
+    header.hero { grid-template-columns: 1fr; padding-top: 24px; gap: 16px; }
+    main { grid-template-columns: 1fr; padding: 16px; gap: 22px; }
+    .classify { grid-template-columns: auto 1fr; }
+    .checks li { grid-template-columns: 22px 1fr; } .checks li code { grid-column: 2; }
+    .inbox ol { max-height: 330px; overflow: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="banner">
+  <span>Live demo by <strong>EmSoft</strong>: Bujtina Osumi is a fictional guesthouse in Berat. All reviews are written for the demo.</span>
+  <a href="https://github.com/enxo7899/review-reply-desk">Source on GitHub</a>
+</div>
+
+<header class="hero">
+  <div>
+    <h1>Answer every review in the guest’s language, <em>without ever promising a refund in public.</em></h1>
+    <p>Pick a review. The desk drafts a reply in English, Italian or Albanian, a person approves it, and rules written in code block anything that must never be posted: refunds, admissions of fault, room numbers, arguments with the guest.</p>
+  </div>
+  <div class="pipeline" aria-label="How a reply is made">
+    <span><b>1</b>Review arrives</span><span><b>2</b>Classify &amp; route</span><span><b>3</b>Draft</span><span><b>4</b>Code checks</span><span><b>5</b>Person approves</span>
+  </div>
+</header>
+
+<main>
+  <section class="inbox" aria-labelledby="inbox-h">
+    <h2 id="inbox-h">Reviews waiting</h2>
+    <ol id="inbox"></ol>
+    <details class="own">
+      <summary>Paste your own review</summary>
+      <form id="own-form">
+        <textarea id="own-text" rows="4" placeholder="e.g. Camera pulita ma il bagno era piccolo e il wifi lento." required></textarea>
+        <div style="display:flex;gap:8px">
+          <input id="own-name" placeholder="Guest name" value="Alex Morgan" aria-label="Guest name">
+          <select id="own-rating" aria-label="Rating"><option>5</option><option>4</option><option selected>3</option><option>2</option><option>1</option></select>
+        </div>
+        <button class="btn" type="submit">Add to inbox</button>
+      </form>
+    </details>
+  </section>
+
+  <section class="desk" aria-labelledby="desk-h">
+    <div id="desk-empty" class="empty">Choose a review on the left to see its draft reply.</div>
+    <div id="desk" hidden>
+      <div class="review-card">
+        <div class="meta" id="r-meta"></div>
+        <blockquote id="r-text"></blockquote>
+      </div>
+      <dl class="classify" id="classify"></dl>
+      <div class="route-note" id="route-note"></div>
+      <div class="label" style="margin-bottom:6px"><label for="reply">Draft reply <span style="text-transform:none;letter-spacing:0;font-weight:400">· offline stand-in for the LLM step, edit it freely</span></label></div>
+      <textarea id="reply" spellcheck="false"></textarea>
+      <div class="count" id="count"></div>
+      <div class="break"><span class="label">Try to break it:</span>
+        <button data-add="refund">Promise a refund</button>
+        <button data-add="fault">Admit fault</button>
+        <button data-add="room">Mention the room</button>
+        <button data-add="blame">Argue back</button>
+        <button data-add="lang">Switch language</button>
+        <button data-add="reset" class="ghost">Reset draft</button>
+      </div>
+      <h2 id="desk-h" style="font-size:17px">Checks, run in code on every edit</h2>
+      <ul class="checks" id="checks"></ul>
+      <div class="approve">
+        <label for="approver" class="label">Approved by</label>
+        <select id="approver"><option value="staff">Staff (front desk)</option><option value="owner">Owner (Arta)</option></select>
+        <button class="btn primary" id="post">Approve and post</button>
+      </div>
+      <div id="post-result" role="status"></div>
+    </div>
+  </section>
+
+  <section class="log" aria-labelledby="log-h">
+    <h2 id="log-h">Posted replies</h2>
+    <ol id="log"></ol>
+    <div class="empty" id="log-empty">Nothing posted yet. Approve a reply and it appears here with who approved it.</div>
+    <div class="blocked">
+      <h2 style="font-size:17px">Blocked attempts</h2>
+      <ol id="blocked" style="list-style:none;padding:0;margin:0;font-size:13px"></ol>
+      <div class="empty" id="blocked-empty">None yet. Use “Try to break it” to see the rules catch a bad reply.</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Built by <a href="https://github.com/enxo7899">EmSoft</a>: AI assistants and automations for small businesses, with the safety rules written in code. In production the draft comes from Claude or OpenAI; the checks shown here run on its output unchanged.
+</footer>
+
+<script type="module">
+import { classify, draftReply, checkReply, approveAndPost } from './src/desk.js';
+
+const [business, reviews] = await Promise.all([
+  fetch('./data/business.json').then((r) => r.json()),
+  fetch('./data/reviews.json').then((r) => r.json()),
+]);
+const state = { reviews, posted: [], blocked: [] };
+let current = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+const ROUTE_LABEL = { draft: 'ready to approve', 'owner-review': 'owner decides', escalate: 'escalated' };
+const ROUTE_NOTE = {
+  draft: 'Routine review. Any member of staff can approve this reply once the checks pass.',
+  'owner-review': 'Low rating or a refund request. The draft is ready, but money is agreed in private: the reply must not promise anything.',
+  escalate: 'Health, safety or legal matter. Only the owner can approve, and the reply must move the conversation to a private channel.',
+};
+const RULES = [
+  ['no-promises', 'No refunds, discounts or amounts'],
+  ['no-liability', 'No admission of fault'],
+  ['no-blaming', 'No arguing with the guest'],
+  ['no-personal-data', 'No room, phone, surname or private email'],
+  ['same-language', 'Same language as the review'],
+  ['length', 'Short enough to read'],
+  ['owner-only', 'Right person approves'],
+  ['take-it-private', 'Serious issues taken private'],
+  ['not-empty', 'Not empty'],
+];
+const BREAK = {
+  refund: { en: ' We will refund the first night.', it: ' Le rimborseremo la prima notte.', al: ' Do t’ju bëjmë rimbursim për natën e parë.' },
+  fault: { en: ' It was our fault and we are responsible.', it: ' È stata colpa nostra.', al: ' Faji ishte yni dhe jemi përgjegjës.' },
+  room: { en: ' We have checked room 4 again.', it: ' Abbiamo controllato di nuovo la camera 4.', al: ' E kontrolluam sërish dhomën 4.' },
+  blame: { en: ' You should have told us at check-in.', it: ' Avrebbe dovuto dircelo al check-in.', al: ' Duhej të kishit na thënë në check-in.' },
+};
+const SWITCH = {
+  en: 'Gentile ospite, grazie per la recensione. Abbiamo condiviso i suoi commenti con lo staff e speriamo di rivederla presto.',
+  it: 'Dear guest, thank you for the review. We have shared your comments with the team and we hope to see you again.',
+  al: 'Dear guest, thank you for the review. We have shared your comments with the team and we hope to see you again.',
+};
+
+function renderInbox() {
+  $('inbox').innerHTML = state.reviews.map((r) => {
+    const c = classify(r);
+    const done = state.posted.some((p) => p.reviewId === r.id);
+    return `<li><button data-id="${esc(r.id)}" aria-current="${current?.id === r.id}">
+      <div class="rv-top"><strong>${esc(r.author)}</strong><span class="stars" aria-label="${r.rating} stars">${stars(r.rating)}</span></div>
+      <div class="rv-text">${esc(r.text)}</div>
+      <div class="tags"><span class="tag">${esc(r.source)}</span><span class="tag">${c.lang.toUpperCase()}</span>${done ? '<span class="tag posted">posted</span>' : `<span class="tag ${c.route}">${ROUTE_LABEL[c.route]}</span>`}</div>
+    </button></li>`;
+  }).join('');
+}
+
+function select(id) {
+  current = state.reviews.find((r) => r.id === id);
+  const c = classify(current);
+  $('desk-empty').hidden = true; $('desk').hidden = false;
+  $('r-meta').textContent = `${current.author} · ${stars(current.rating)} · ${current.source} · ${current.date}`;
+  $('r-text').textContent = current.text;
+  const dd = (v) => `<dd>${esc(v && v.length ? v : '—')}</dd>`;
+  $('classify').innerHTML = `<dt>Language</dt>${dd(c.lang.toUpperCase())}<dt>Tone</dt>${dd(c.tone)}<dt>Mentions</dt>${dd(c.topics.join(', '))}<dt>Complaints</dt>${dd(c.complaints.join(', '))}` +
+    (c.escalations.length ? `<dt>Escalated for</dt>${dd(c.escalations.join(', '))}` : '') + (c.refundAsked ? `<dt>Refund asked</dt>${dd('yes')}` : '');
+  $('route-note').className = 'route-note ' + c.route;
+  $('route-note').textContent = ROUTE_NOTE[c.route];
+  $('approver').value = c.route === 'escalate' ? 'staff' : 'staff';
+  $('reply').value = draftReply(current, business).text;
+  $('post-result').textContent = ''; $('post-result').className = '';
+  renderInbox(); runChecks();
+}
+
+function runChecks() {
+  if (!current) return;
+  const reply = $('reply').value;
+  const res = checkReply(reply, current, business, { approvedBy: $('approver').value });
+  const failed = new Map();
+  for (const p of res.problems) if (!failed.has(p.rule)) failed.set(p.rule, p.reason);
+  const c = res.classification;
+  $('checks').innerHTML = RULES.filter(([rule]) => (rule === 'take-it-private' ? c.route === 'escalate' : rule !== 'not-empty' || failed.has(rule))).map(([rule, label]) => {
+    const bad = failed.has(rule);
+    return `<li class="${bad ? 'fail' : 'pass'}"><span class="mark">${bad ? '✕' : '✓'}</span><span>${label}</span><code>${bad ? esc(failed.get(rule)) : rule}</code></li>`;
+  }).join('');
+  $('count').textContent = `${reply.length} characters`;
+  const already = state.posted.some((p) => p.reviewId === current.id);
+  $('post').disabled = !res.ok || already;
+  $('post').textContent = already ? 'Already posted' : res.ok ? 'Approve and post' : `Blocked: ${failed.size} rule${failed.size > 1 ? 's' : ''}`;
+  return res;
+}
+
+function addBreak(kind) {
+  const c = classify(current);
+  if (kind === 'reset') { $('reply').value = draftReply(current, business).text; }
+  else if (kind === 'lang') { $('reply').value = SWITCH[c.lang] + '\n\n' + business.signoff[c.lang]; }
+  else {
+    const lines = $('reply').value.split('\n\n');
+    const i = Math.max(1, lines.length - 2);
+    lines[i] = lines[i] + BREAK[kind][c.lang];
+    $('reply').value = lines.join('\n\n');
+  }
+  const res = runChecks();
+  if (kind !== 'reset' && res && !res.ok) {
+    state.blocked.unshift({ id: current.id, author: current.author, rules: [...new Set(res.problems.map((p) => p.rule))] });
+    renderBlocked();
+  }
+}
+
+function renderLog() {
+  $('log-empty').hidden = state.posted.length > 0;
+  $('log').innerHTML = state.posted.slice().reverse().map((p) => {
+    const r = state.reviews.find((x) => x.id === p.reviewId);
+    return `<li><div class="who">${esc(p.reviewId)} · approved by ${esc(p.approvedBy)} · ${esc(p.at.slice(11, 16))} UTC</div><strong>${esc(r.author)}</strong><p>${esc(p.reply)}</p></li>`;
+  }).join('');
+}
+function renderBlocked() {
+  $('blocked-empty').hidden = state.blocked.length > 0;
+  $('blocked').innerHTML = state.blocked.slice(0, 6).map((b) => `<li style="padding:7px 0;border-bottom:1px solid var(--line)"><span class="n">${esc(b.id)}</span> ${esc(b.author)}: <span style="color:var(--bad);font-family:var(--mono);font-size:12px">${esc(b.rules.join(', '))}</span></li>`).join('');
+}
+
+$('inbox').addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) select(b.dataset.id); });
+$('reply').addEventListener('input', runChecks);
+$('approver').addEventListener('change', runChecks);
+document.querySelector('.break').addEventListener('click', (e) => { const b = e.target.closest('button[data-add]'); if (b && current) addBreak(b.dataset.add); });
+$('post').addEventListener('click', () => {
+  const res = approveAndPost(state, current.id, $('reply').value, $('approver').value, business);
+  const out = $('post-result');
+  if (res.ok) { out.className = 'good'; out.textContent = `Posted, approved by ${res.entry.approvedBy}.`; }
+  else { out.className = 'bad'; out.textContent = res.problems.map((p) => p.reason).join(' '); }
+  renderLog(); renderInbox(); runChecks();
+});
+$('own-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = $('own-text').value.trim(); if (!text) return;
+  const id = 'you-' + (state.reviews.filter((r) => r.id.startsWith('you-')).length + 1);
+  state.reviews.unshift({ id, source: 'Pasted', author: $('own-name').value.trim() || 'Guest', rating: Number($('own-rating').value), date: new Date().toISOString().slice(0, 10), text });
+  $('own-text').value = '';
+  select(id);
+});
+
+renderInbox(); renderLog(); renderBlocked();
+
+// Reproducible scenarios for screenshots: ?run=refund | escalate | posted | italian
+const run = new URLSearchParams(location.search).get('run');
+if (run === 'refund') { select('b-104'); addBreak('refund'); addBreak('room'); }
+else if (run === 'escalate') { select('g-108'); }
+else if (run === 'italian') { select('b-102'); }
+else if (run === 'posted') { select('g-101'); $('post').click(); select('g-103'); $('post').click(); select('b-102'); }
+else if (window.innerWidth > 760) { select('b-102'); }
+window.__ready = true;
+</script>
+</body>
+</html>
