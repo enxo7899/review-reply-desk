@@ -1,0 +1,11 @@
+{
+  "name": "review-reply-desk",
+  "version": "0.1.0",
+  "description": "AI replies to guest reviews in EN/IT/AL, approved by a person, with guardrails in code.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "dev": "npx --yes serve -l 5173 ."
+  }
+}

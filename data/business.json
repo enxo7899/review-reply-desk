@@ -1,0 +1,18 @@
+{
+  "name": "Bujtina Osumi",
+  "type": "8-room guesthouse in Berat, Albania",
+  "fictional": true,
+  "owner": "Arta",
+  "contactEmail": "stay@bujtina-osumi.example",
+  "signoff": {
+    "en": "Arta and the Bujtina Osumi team",
+    "it": "Arta e lo staff di Bujtina Osumi",
+    "al": "Arta dhe stafi i Bujtinës Osumi"
+  },
+  "facts": {
+    "breakfast": "home-made breakfast with byrek, figs and mountain tea",
+    "location": "in the Mangalem quarter, five minutes on foot from the castle path",
+    "parking": "free parking 200 m away, by the Osum bridge",
+    "checkin": "check-in from 14:00, late arrivals by arrangement"
+  }
+}
