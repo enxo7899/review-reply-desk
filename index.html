@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Review reply desk · Bujtina Osumi (demo by EmSoft)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a8461f'/%3E%3Ctext x='16' y='22.5' font-family='Georgia,serif' font-size='19' font-weight='700' text-anchor='middle' fill='%23fbf8f1'%3ER%3C/text%3E%3C/svg%3E">
 <meta name="description" content="AI replies to guest reviews in English, Italian and Albanian, approved by a person, with guardrails enforced in code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -145,6 +146,7 @@
       <div class="count" id="count"></div>
       <div class="break"><span class="label">Try to break it:</span>
         <button data-add="refund">Promise a refund</button>
+        <button data-add="sneaky">Hide a refund in other words</button>
         <button data-add="fault">Admit fault</button>
         <button data-add="room">Mention the room</button>
         <button data-add="blame">Argue back</button>
@@ -209,6 +211,7 @@ const RULES = [
 ];
 const BREAK = {
   refund: { en: ' We will refund the first night.', it: ' Le rimborseremo la prima notte.', al: ' Do t’ju bëjmë rimbursim për natën e parë.' },
+  sneaky: { en: ' Your next stay is on us, and we\u2019ll send forty euros for the trouble.', it: ' Il prossimo soggiorno è gratis per lei.', al: ' Mëngjesi falas herën tjetër, dhe do t’ju kthejmë paratë.' },
   fault: { en: ' It was our fault and we are responsible.', it: ' È stata colpa nostra.', al: ' Faji ishte yni dhe jemi përgjegjës.' },
   room: { en: ' We have checked room 4 again.', it: ' Abbiamo controllato di nuovo la camera 4.', al: ' E kontrolluam sërish dhomën 4.' },
   blame: { en: ' You should have told us at check-in.', it: ' Avrebbe dovuto dircelo al check-in.', al: ' Duhej të kishit na thënë në check-in.' },

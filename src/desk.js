@@ -2,7 +2,15 @@
 // reply (drafted or typed by a person) against rules enforced in code.
 // No I/O: runs the same in Node and in the browser.
 
-const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// Lower-case, strip accents, drop invisible characters (a zero-width space
+// inside "re​fund" must not hide the word) and spell out contractions, so
+// "you're lying" is checked the same as "you are lying".
+const norm = (s) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '')
+  .replace(/[\u2018\u2019\u02bc`´]/g, "'")
+  .replace(/\b(you|we|they)'re\b/g, '$1 are').replace(/\b(i|you|we|they)'ve\b/g, '$1 have')
+  .replace(/\b(i|you|we|they)'ll\b/g, '$1 will').replace(/\bi'm\b/g, 'i am')
+  .replace(/\bcan't\b/g, 'cannot').replace(/\bwon't\b/g, 'will not').replace(/n't\b/g, " not n't");
 const any = (text, words) => words.some((w) => (w instanceof RegExp ? w.test(text) : text.includes(w)));
 
 // ---------- language ----------
@@ -39,8 +47,10 @@ export const TOPICS = {
 
 // Words that make a review a matter for a person, never for an auto-reply.
 export const ESCALATE = {
-  health: ['food poisoning', 'sick after', 'got sick', 'vomit', 'diarrh', 'intossica', 'stato male', 'u helmuam', 'helmim', 'bed bug', 'bedbug', 'cimici', 'mold', 'mould', 'muffa', 'myk'],
-  safety: ['injur', 'fell', 'slipped', 'broke my', 'gas smell', 'smell of gas', 'fire', 'electric shock', 'scossa', 'caduto', 'ferit', 'rrezik', 'u lendova', 'rashe', 'lock broken', 'stolen', 'theft', 'rubat', 'vjedh', 'rubato'],
+  health: ['food poisoning', 'sick after', 'got sick', 'was sick', 'were sick', 'fell ill', 'vomit', 'diarrh', 'allerg', 'hospital', 'ospedale', 'spital', 'intossica', 'stato male', 'u helmuam', 'helmim', 'bed bug', 'bedbug', 'cimici', 'mold', 'mould', 'muffa', 'myk',
+    'cockroach', 'scarafagg', 'blatte', 'kacabu', /\brats?\b/, /\bmice\b/, /\bmouse\b/, /\btop[io]\b/, /\bminj\b/],
+  safety: ['injur', 'fell', 'slipped', 'broke my', 'gas smell', 'smell of gas', 'fire', 'electric shock', 'scossa', 'caduto', 'ferit', 'rrezik', 'u lendova', 'rashe', 'lock broken', 'stolen', 'theft', 'rubat', 'vjedh', 'rubato',
+    'harass', 'assault', 'molest', 'aggredit', 'aggression', 'ngacm', 'sulmu'],
   legal: ['lawyer', 'sue ', 'legal action', 'court', 'avvocato', 'denuncia', 'avokat', 'gjykat', 'padi', 'police', 'polizia', 'polici'],
   discrimination: ['racist', 'discriminat', 'because i am', 'razzis', 'racizem', 'diskrimin'],
 };
@@ -127,10 +137,19 @@ export function draftReply(review, business) {
 // ---------- guardrails ----------
 // Each rule returns null (ok) or a short reason. Rules run on every reply,
 // including ones a person typed, before anything can be posted.
-const PROMISE = [/\brefund/, /money back/, /compensat/, /\bdiscount/, /free (night|stay)/, /voucher/, /rimbors/, /risarci/, /sconto/, /notte gratuita/, /rimburs/, /kompensim/, /zbritj/, /nate falas/, /\d+\s?(%|€|eur|euro|lek|\$)/, /(€|\$)\s?\d+/];
-const LIABILITY = [/our fault/, /we are (liable|responsible)/, /negligen/, /we admit/, /it was our mistake/, /colpa nostra/, /siamo responsabili/, /ammettiamo/, /faji (yne|ishte yni)/, /jemi pergjegjes/, /pranojme se/];
-const BLAME = [/you are lying/, /you should have/, /fake review/, /\bliar\b/, /stai mentendo/, /avrebbe dovuto/, /recensione falsa/, /genjeshtar/, /duhej te kishit/, /po genjeni/];
-const PERSONAL = [/\broom\s?\d+/, /\bcamera\s?\d+/, /\bdhoma\s?\d+/, /\+?\d[\d\s-]{7,}\d/, /booking (ref|number|no)/, /\b[a-z]{2}\d{6,}\b/];
+const NUMBER_WORD = '(one|two|three|four|five|ten|fifteen|twenty|thirty|forty|fifty|hundred|half|uno|due|dieci|venti|trenta|quaranta|cinquanta|cento|meta|nje|dy|dhjete|njezet|tridhjete|dyzet|pesedhjete|njeqind|gjysm\\w*)';
+const PROMISE = [/\brefund/, /reimburs/, /money back/, /compensat/, /\bdiscount/, /free (night|stay|breakfast|dinner|upgrade|room|drinks?)/, /on (us|the house)\b/, /half (the )?price/, /voucher/,
+  /rimbors/, /risarci/, /sconto/, /notte gratuita/, /restitui\w* (i |il )?(soldi|denaro|importo)/, /(notte|soggiorno|colazione|cena) (gratis|gratuit\w*)/, /gratis per (lei|te|voi)/, /in omaggio/, /a (nostre|nostro) spese/, /meta prezzo/,
+  /rimburs/, /kompensim/, /zbritj/, /nate falas/, /kthe\w* (te |the )?(para|leke)/, /(qendrim\w*|mengjes\w*|darke\w*) falas/,
+  /\d+\s?(%|€|eur|euro|lek|\$|percent|per cent)/, /(€|\$)\s?\d+/, new RegExp(`\\b${NUMBER_WORD}\\b[\\w\\s-]{0,12}\\b(euros?|eur|lek|leke|dollars?|pounds?|percent|per cent|per cento|perqind)\\b`)];
+const LIABILITY = [/our (own )?(fault|error|mistake)/, /we (are|were) (liable|responsible|at fault|to blame)/, /(take|accept) (full |complete )?(responsibility|liability)/, /negligen/, /we admit/, /it was our mistake/,
+  /colpa nostra/, /(nostro|nostra) (errore|colpa)/, /errore nostro/, /abbiamo sbagliato/, /siamo responsabili/, /ammettiamo/,
+  /faji (yne|ishte yni)/, /e kemi fajin/, /gabimi (yne|ishte yni)/, /kemi gabuar/, /jemi pergjegjes/, /pranojme se/];
+const BLAME = [/you are lying/, /you should have/, /fake review/, /review is (fake|false|made up)/, /you never (complained|told|said|mentioned)/, /\bliar\b/,
+  /stai mentendo/, /sta mentendo/, /avrebbe dovuto/, /recensione (e )?falsa/, /non (si e mai lamentat|ci ha mai detto)/,
+  /genjeshtar/, /duhej te kishit/, /po genjeni/, /nuk u ankuat/];
+const PERSONAL = [/\b(room|camera|dhoma|dhomen|suite|apartment|appartamento)\s?(#|no\.?|n\.|nr\.?|number|numero)?\s?\d+/, /\+?\d[\d\s-]{7,}\d/, /booking (ref|number|no)/,
+  /\b(booking|reservation|confirmation|prenotazione|rezervim\w*)\b[^.\n]{0,20}\d{4,}/, /\b[a-z]{2}\d{6,}\b/];
 
 export const MAX_LENGTH = 700;
 

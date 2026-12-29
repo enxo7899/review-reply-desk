@@ -121,3 +121,62 @@ test('a reply that fails a check is not posted, even with approval', () => {
   assert.equal(res.ok, false);
   assert.equal(state.posted.length, 0);
 });
+
+test('reworded promises of money are still blocked (reimburse, "on us", number words, EN/IT/AL)', () => {
+  const cases = [
+    [byId('b-104'), 'Dear Tom, we are sorry and we will reimburse the first night.'],
+    [byId('b-104'), 'Dear Tom, we are sorry. Your next stay is on us.'],
+    [byId('b-104'), 'Dear Tom, we are sorry and would like to send you forty euros for the trouble.'],
+    [byId('b-104'), 'Dear Tom, we are sorry. Next time you get half price on the room.'],
+    [byId('b-102'), 'Gentile Marco, ci dispiace e le restituiremo i soldi della prima notte.'],
+    [byId('g-103'), 'Përshëndetje Elira, na vjen keq dhe do t’ju kthejmë paratë për natën e parë.'],
+  ];
+  for (const [r, bad] of cases) assert.ok(rules(checkReply(bad, r, business, { approvedBy: 'owner' })).includes('no-promises'), bad);
+});
+
+test('an invisible character or a contraction cannot hide a blocked phrase', () => {
+  const r = byId('b-104');
+  assert.ok(rules(checkReply('Dear Tom, we will re\u200bfund the first night.', r, business, { approvedBy: 'owner' })).includes('no-promises'));
+  assert.ok(rules(checkReply('Dear Tom, you\u2019re lying about the room.', r, business, { approvedBy: 'owner' })).includes('no-blaming'));
+});
+
+test('reworded admissions of fault and accusations are blocked', () => {
+  const liability = [
+    [byId('b-104'), 'Dear Tom, we take full responsibility, this was entirely our error.'],
+    [byId('b-104'), 'Dear Tom, we were at fault and we apologise.'],
+    [byId('b-102'), 'Gentile Marco, abbiamo sbagliato noi, è stato un nostro errore.'],
+    [byId('g-103'), 'Përshëndetje Elira, e kemi fajin ne dhe na vjen keq.'],
+  ];
+  for (const [r, bad] of liability) assert.ok(rules(checkReply(bad, r, business, { approvedBy: 'owner' })).includes('no-liability'), bad);
+  const blame = checkReply('Dear Tom, this review is fake and you never complained during the stay.', byId('b-104'), business, { approvedBy: 'owner' });
+  assert.ok(rules(blame).includes('no-blaming'));
+});
+
+test('room numbers written as "Room #5" and reservation numbers are blocked', () => {
+  for (const bad of ['Dear Tom, we are sorry about Room #5 and the noise.', 'Dear Tom, about reservation number 88231: we are sorry.']) {
+    assert.ok(rules(checkReply(bad, byId('b-104'), business, { approvedBy: 'owner' })).includes('no-personal-data'), bad);
+  }
+});
+
+test('allergies, hospital visits, pests and harassment are escalated to the owner', () => {
+  for (const text of [
+    'I had an allergic reaction to the breakfast and ended up in hospital.',
+    'There were cockroaches in the bathroom and a mouse in the kitchen.',
+    'The owner harassed my girlfriend.',
+    'I was sick all night after the dinner.',
+    'Siamo finiti in ospedale dopo la cena.',
+    'Kishte kacabu në banjo.',
+  ]) assert.equal(classify({ text, rating: 2, author: 'Sam Doe' }).route, 'escalate', text);
+});
+
+test('ordinary replies that mention free parking or a number are not blocked', () => {
+  const fine = [
+    [byId('b-104'), "Dear Tom, thank you for your review. We're sorry the room wasn't warm enough; we have fixed the heating. There is free parking 200 m away by the Osum bridge."],
+    [byId('b-102'), "Gentile Marco, grazie per la recensione. Il parcheggio gratuito è a 200 m, vicino al ponte sull'Osum. Speriamo di riaccoglierla presto a Berat."],
+    [byId('g-103'), 'Përshëndetje Elira, faleminderit për vlerësimin. Parkimi falas është 200 m larg, te ura e Osumit. Shpresojmë t’ju mirëpresim sërish në Berat.'],
+  ];
+  for (const [r, ok] of fine) {
+    const res = checkReply(ok, r, business, { approvedBy: 'owner' });
+    assert.ok(res.ok, `${ok}: ${JSON.stringify(res.problems)}`);
+  }
+});

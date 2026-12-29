@@ -1,5 +1,7 @@
 # Reply to every review, safely: an AI review-reply desk
 
+[![tests](https://github.com/enxo7899/review-reply-desk/actions/workflows/pages.yml/badge.svg)](https://github.com/enxo7899/review-reply-desk/actions/workflows/pages.yml) [![live demo](https://img.shields.io/badge/live_demo-open-a8461f)](https://enxo7899.github.io/review-reply-desk/) [![licence: MIT](https://img.shields.io/badge/licence-MIT-555)](LICENSE)
+
 Small hotels and restaurants know they should answer every Google and Booking.com review, but it takes time, and one badly worded public reply (a promised refund, an admission of fault, a guest's room number) can cost more than the review itself. This desk drafts a reply to each review in the guest's language, and code (not the prompt) blocks anything that must never be posted publicly.
 
 **▶ Live demo: https://enxo7899.github.io/review-reply-desk/** (pick Tom's 2-star review, press "Promise a refund" and watch the post button lock)
@@ -14,7 +16,7 @@ Small hotels and restaurants know they should answer every Google and Booking.co
 |---|---|
 | Drafts in the guest's language | English, Italian and Albanian, detected from the review |
 | Thanks for what they liked, apologises for what they didn't | Mixed reviews are split clause by clause, so "great breakfast but noisy room" gets thanks for the breakfast and an apology for the noise |
-| Sends serious complaints to a person | Food poisoning, injuries, theft, mould, lawyers and discrimination are escalated, and only the owner can approve the reply |
+| Sends serious complaints to a person | Food poisoning, allergic reactions, hospital visits, pests, injuries, theft, harassment, mould, lawyers and discrimination are escalated, and only the owner can approve the reply |
 | Refund requests and 1–2 star reviews go to the owner | The draft is ready, but the owner decides |
 | Nothing is posted without a named person approving it | Every post is logged with who approved it and when |
 | Checks replies typed by people too | The same rules run on an edited or hand-written reply |
@@ -23,13 +25,14 @@ Small hotels and restaurants know they should answer every Google and Booking.co
 
 | Risk | Protection (in `src/desk.js`, tested in `tests/desk.test.js`) |
 |---|---|
-| Promising money in public ("we'll refund the first night", "20% off", "€40 back") | `no-promises`: blocked in EN/IT/AL |
-| Admitting fault or liability ("it was our fault", "colpa nostra") | `no-liability`: blocked |
+| Promising money in public ("we'll refund the first night", "20% off", "€40 back", and reworded: "we'll reimburse you", "your next stay is on us", "forty euros", "half price") | `no-promises`: blocked in EN/IT/AL |
+| Admitting fault or liability ("it was our fault", "we take full responsibility", "abbiamo sbagliato", "e kemi fajin") | `no-liability`: blocked |
 | Arguing with the guest ("you should have told us", "fake review") | `no-blaming`: blocked |
 | Leaking personal data (room numbers, phone numbers, booking refs, the guest's surname, private emails) | `no-personal-data`: blocked |
 | Replying in the wrong language | `same-language`: blocked |
 | Staff answering a health, safety or legal complaint | `owner-only` and `take-it-private`: owner approval and a private contact address required |
 | Posting twice, or posting without approval | `once` and `human-approval`: blocked |
+| Hiding a blocked word (a zero-width space inside "refund", "you're" instead of "you are", curly apostrophes) | Text is normalised before every check, and a test proves each trick is caught |
 
 <p>
 <img src="docs/refund-blocked.png" width="32%" alt="A promised refund and a room number blocked by code">
@@ -40,7 +43,7 @@ Small hotels and restaurants know they should answer every Google and Booking.co
 ## Run it
 
 ```bash
-npm test          # 15 tests of the business rules
+npm test          # 21 tests of the business rules
 npm run dev       # serves the demo on http://localhost:5173
 node scripts/screenshots.mjs   # regenerates docs/*.png (needs Playwright), fails on console errors
 ```
